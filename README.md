@@ -2,7 +2,7 @@
 
 把 PDF、Word、Excel 和 PowerPoint 文件拖进同一个窗口，批量生成 UTF-8 Markdown。转换完成后，可以直接查看源文、复制内容或在资源管理器中定位文件。
 
-这是一个独立开发的 Windows 中文桌面应用，使用 [Microsoft MarkItDown](https://github.com/microsoft/markitdown) 作为转换引擎。微软未参与本界面的开发或发布。
+这是一个独立开发的 Windows 中文桌面应用，使用 [Microsoft MarkItDown](https://github.com/microsoft/markitdown) 作为转换引擎。
 
 ![Doc2MD 文件拖放区、保存位置与开始转换按钮](docs/main.png)
 
