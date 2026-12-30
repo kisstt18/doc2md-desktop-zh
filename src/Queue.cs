@@ -110,7 +110,7 @@ internal partial class Desktop {
         Label("Folder").Text=String.IsNullOrEmpty(output) ? "原文件所在文件夹" : Job.ShortPath(output);
         Label("Folder").ToolTip=String.IsNullOrEmpty(output)?Label("Folder").Text:output;
         ShowPart("Reset",!String.IsNullOrEmpty(output));
-        foreach(var key in new[]{"Add","Clear","Choose","Browse","Reset"})ButtonFor(key).IsEnabled=!busy;
+        foreach(var key in new[]{"Add","Clear","Choose","Browse","Reset","CpuLimit"})ButtonFor(key).IsEnabled=!busy;
         ShowPart("Progress",busy);
         if(busy){
             ActionTitle(stopping ? "正在停止" : "停止转换","\uE71A",!stopping);

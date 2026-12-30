@@ -34,6 +34,13 @@ class DesktopTests
         Check(button.IsEnabled && button.IsVisible, name + " available");
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
+    static void ChooseLimit(int percent) {
+        var button=UI<Button>("CpuLimit");
+        var entry=button.ContextMenu.Items.Cast<MenuItem>().Single(x=>(int)x.Tag==percent);
+        entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Check(entry.IsChecked && UI<TextBlock>("CpuValue").Text==(percent==0?"不限制":percent+"%"),
+            "limit selection "+percent);
+    }
     static Button FindButton(DependencyObject parent,string tag){
         var btn=parent as Button;
         if(btn!=null && (string)btn.Tag==tag)return btn;
@@ -64,7 +71,8 @@ class DesktopTests
         var app=new Application();
         var result=1;
         try {
-            studio = new Desktop();
+            string settings=Path.Combine(root,Guid.NewGuid().ToString("N"),"cpu-limit.txt");
+            studio = new Desktop(settings,TimeSpan.FromSeconds(2));
             var w=studio.Window;
             w.WindowStartupLocation=WindowStartupLocation.Manual;
             w.Left=-12000;w.Top=-12000; w.ShowInTaskbar=false;w.ShowActivated=false;
@@ -72,7 +80,17 @@ class DesktopTests
                 try {
                     await Task.Delay(200);
                     Check(UI<FrameworkElement>("Empty").IsVisible && !UI<Button>("Run").IsEnabled, "starts in drop mode");
+                    Check(UI<Button>("CpuLimit")!=null && UI<TextBlock>("CpuValue").Text=="20%",
+                        "default CPU ceiling is 20 percent");
                     Snap("empty");
+                    ChooseLimit(10);
+                    var reopened=new Desktop(settings,TimeSpan.FromSeconds(2));
+                    Check(((TextBlock)reopened.Window.FindName("CpuValue")).Text=="10%","limit persists across windows");
+                    reopened.Window.Close();
+                    ChooseLimit(30);
+                    ChooseLimit(50);
+                    ChooseLimit(0);
+                    ChooseLimit(20);
                     string samples=Path.Combine(root,"测试文档");
                     Drop(new[]{"会议纪要.docx","调研报告.pdf","季度总结.pptx","项目进度.xlsx","调研报告.pdf","旧版.doc"}.Select(n=>Path.Combine(samples,n)).ToArray());
                     await Task.Delay(100);
@@ -84,6 +102,7 @@ class DesktopTests
                     Check((string)UI<TextBlock>("Folder").ToolTip==target && UI<TextBlock>("Folder").Text.Contains(Path.GetFileName(target)), "custom output chosen");
                     Click("Run");
                     Check(!UI<Button>("Clear").IsEnabled,"batch controls locked");
+                    Check(!UI<Button>("CpuLimit").IsEnabled, "limits cannot change midway through a batch");
                     for(int i=0;i<600 && !UI<Button>("Clear").IsEnabled;i++) await Task.Delay(100);
                     await Task.Delay(180);
                     Snap("done");
@@ -96,6 +115,11 @@ class DesktopTests
                     await Task.Delay(120);
                     Check(UI<Grid>("Modal").IsVisible && UI<TextBox>("Body").Text.Contains("# 会议纪要"),"preview local markdown");
                     Snap("preview");
+                    Check(UI<TextBlock>("EngineStatus").Text=="引擎待机","engine available immediately after a batch");
+                    for(int i=0;i<60 && UI<TextBlock>("EngineStatus").Text!="内存已释放";i++)await Task.Delay(100);
+                    Check(UI<TextBlock>("EngineStatus").Text=="内存已释放","idle engine released during preview");
+                    Check(UI<TextBox>("Body").Text.Contains("# 会议纪要") && UI<ListBox>("Files").Items.Count==4,
+                        "preview and queue survive engine release");
                     Click("Dismiss");
                     Click("Help");
                     await Task.Delay(100);
@@ -116,6 +140,7 @@ class DesktopTests
                     for(int i=0;i<180 && !UI<Button>("Clear").IsEnabled;i++) await Task.Delay(100);
                     await Task.Delay(120);
                     Check(UI<TextBlock>("RunText").Text=="重试失败项" && File.Exists(Path.Combine(target,"网页 & 清单.md")) && !File.Exists(Path.Combine(target,"空白页.md")), "failed PDF followed by valid HTML");
+                    Check(UI<TextBlock>("EngineStatus").Text=="引擎待机","worker restarts on demand and can idle after errors");
                     Snap("fail");
                     RowClick(0,"inspect");
                     Check(UI<TextBox>("Body").Text.Contains("OCR"),"reason available");

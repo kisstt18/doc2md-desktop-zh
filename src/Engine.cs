@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Diagnostics;
 using System.Web.Script.Serialization;
+using Microsoft.Win32.SafeHandles;
 
 sealed class Response {
     public bool ok {get;set;}
@@ -14,8 +15,14 @@ sealed class Engine : IDisposable {
     static readonly Encoding Utf8 = new UTF8Encoding(false);
     readonly JavaScriptSerializer protocol=new JavaScriptSerializer();
     readonly object sync=new object();
+    readonly int cpuPercent;
+    SafeFileHandle cpuJob;
     Process child;
     bool disposed;
+    public Engine(int cpuPercent) { this.cpuPercent=cpuPercent; }
+    public bool IsRunning {
+        get { lock(sync) { return child!=null && !child.HasExited; } }
+    }
     // Resolve dependencies relative to this build, independent of system Python.
     public static string EngineDirectory {
         get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "engine"); }
@@ -24,7 +31,7 @@ sealed class Engine : IDisposable {
         lock(sync) {
             if(disposed)throw new ObjectDisposedException("Engine");
             if(child!=null && !child.HasExited)return child;
-            if(child!=null)child.Dispose();
+            if(child!=null)CloseChild();
             var dir=EngineDirectory;
             var path=Path.Combine(dir,"python.exe");
             if(!File.Exists(path)|| !File.Exists(Path.Combine(dir,"convert.py")))
@@ -36,6 +43,13 @@ sealed class Engine : IDisposable {
             };
             // Never interpret file names as shell commands. Only JSON goes over the pipe.
             child=Process.Start(info);
+            // Do not send a document until Windows has applied the selected limit.
+            try {
+                cpuJob=CpuBudget.Attach(child,cpuPercent);
+            } catch(System.ComponentModel.Win32Exception ex) {
+                CloseChild();
+                throw new CpuLimitException(ex.NativeErrorCode);
+            }
             child.ErrorDataReceived+=delegate(object sender,DataReceivedEventArgs e){
 #if CHECK
                 if(e.Data!=null)Console.Error.WriteLine(e.Data);
@@ -58,6 +72,8 @@ sealed class Engine : IDisposable {
             var result=protocol.Deserialize<Response>(reply);
             if(result==null || (result.ok&&!File.Exists(result.path)))throw new IOException();
             return result;
+        } catch(CpuLimitException exc) {
+            return new Response{error=exc.Message};
         } catch(FileNotFoundException) {
             return new Response{error="未找到转换组件，请保留程序旁的 engine 文件夹或重新运行 build.ps1。"};
         } catch(Exception exc) {
@@ -75,9 +91,13 @@ sealed class Engine : IDisposable {
             if(child==null)return;
             try{ if(!child.HasExited)child.Kill(); }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
             child.Dispose();child=null;
+            if(cpuJob!=null){cpuJob.Dispose();cpuJob=null;}
         }
     }
     public void Dispose(){
         lock(sync){disposed=true;CloseChild();}
+    }
+    sealed class CpuLimitException : Exception {
+        public CpuLimitException(int code) : base("Windows 无法设置 CPU 上限（错误 "+code+"）。可改为“不限制”后重试。") {}
     }
 }

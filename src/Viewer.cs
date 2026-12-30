@@ -10,6 +10,7 @@ internal partial class Desktop {
     const string Guide =
         "添加文件\r\n把一个或多个文件拖到窗口，或按 Ctrl+O 选择。列表里的 × 和“清空列表”只移除记录。\r\n\r\n"+
         "保存与预览\r\n默认在原文件旁生成同名 .md 文件。可点“更改位置”统一保存。遇到同名文件时会依次添加 (1)、(2) 等序号。按 Ctrl+Enter 开始转换，完成后点“预览”查看 Markdown 源文、复制或定位文件。\r\n\r\n"+
+        "性能与内存\r\n在转换前点击“CPU 上限”调整当前窗口的引擎用量。默认 20%，程序会记住选择。整批结束后空闲 60 秒，引擎自动退出，文件列表和预览保留。再次转换时引擎会自动启动。\r\n\r\n"+
         "支持的文件\r\nPDF、DOCX、PPTX、XLSX、XLS、HTML、HTM、CSV、TXT、JSON、XML、EPUB、MSG、IPYNB。旧版 .doc 和 .ppt 请先另存为新格式。\r\n\r\n"+
         "识别范围\r\n本机提取文字与表格，不上传文档。图片和扫描件请先用 OCR 识别。公式、复杂表格和分栏的顺序可能需要手动校对。";
     string currentFile;

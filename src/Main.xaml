@@ -87,7 +87,7 @@
      </StackPanel>
      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
       <Path Stroke="#09735C" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeEndLineCap="Round" Data="M 9 1 L 16 4 V 9 Q 16 14 9 18 Q 2 14 2 9 V 4 Z M 5.8 9 L 8.1 11.3 12.5 6.9" VerticalAlignment="Center"/>
-      <TextBlock Style="{StaticResource Small}" Text="本机处理" Margin="7,0,12,0" Foreground="#216C5A" ToolTip="转换在本机完成，不上传文档"/>
+      <TextBlock Name="EngineStatus" Style="{StaticResource Small}" Text="本机处理" Margin="7,0,12,0" Foreground="#216C5A" ToolTip="转换在本机完成，不上传文档"/>
       <Button Name="Help" Style="{StaticResource Bare}" ToolTip="使用说明  F1" AutomationProperties.Name="使用说明">
        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE897;" FontSize="16"/><TextBlock Margin="6,0,0,0" FontSize="13" Text="帮助"/></StackPanel>
       </Button>
@@ -185,7 +185,7 @@
    </Grid>
    <Border Grid.Row="3" Background="White" BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0" Padding="28,0">
     <Grid>
-     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <StackPanel VerticalAlignment="Center" Margin="0,0,19,0">
       <DockPanel LastChildFill="True">
        <TextBlock Name="StatusIcon" Style="{StaticResource Glyph}" Text="&#xE946;" FontSize="15" Foreground="#577970" Margin="0,0,8,0"/>
@@ -193,7 +193,15 @@
       </DockPanel>
       <ProgressBar Name="Progress" Height="4" Foreground="#0D8066" Background="#DEECE5" BorderThickness="0" Margin="0,10,0,0" Visibility="Collapsed"/>
      </StackPanel>
-     <Button Name="Run" Grid.Column="1" Style="{StaticResource Action}" MinWidth="151" Height="45" IsEnabled="False" AutomationProperties.Name="开始转换">
+     <Button Name="CpuLimit" Grid.Column="1" Margin="0,0,14,0" Padding="13,0" Height="40"
+         ToolTip="限制当前窗口的转换引擎占用。空闲 60 秒后自动释放引擎内存。" ToolTipService.ShowOnDisabled="True">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock Text="CPU 上限" Style="{StaticResource Small}"/>
+       <TextBlock Name="CpuValue" Margin="8,0,10,0" VerticalAlignment="Center" FontSize="14" FontWeight="DemiBold" Foreground="{StaticResource Green}"/>
+       <Path Data="M 0 0 L 4 4 L 8 0" Stroke="{StaticResource Quiet}" StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     <Button Name="Run" Grid.Column="2" Style="{StaticResource Action}" MinWidth="151" Height="45" IsEnabled="False" AutomationProperties.Name="开始转换">
       <StackPanel Orientation="Horizontal"><TextBlock Name="RunText" Text="开始转换"/><TextBlock Name="RunIcon" Margin="14,0,0,0" Style="{StaticResource Glyph}" Text="&#xE72A;"/></StackPanel>
      </Button>
     </Grid>

@@ -28,7 +28,7 @@ internal partial class Desktop {
         Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){
             if(busy && MessageBox.Show(Window,"有文件正在转换。要停止并退出吗？已保存的结果会保留。","Doc2MD",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}
             closed=true;
-            if(worker!=null)worker.Dispose();
+            ReleaseWorker();
         };
     }
     void Locate(string filename){
@@ -44,8 +44,7 @@ internal partial class Desktop {
     async Task RunBatch(){
         if(busy){
             stopping=true;
-            if(worker!=null)worker.Dispose();
-            worker=null;
+            ReleaseWorker();
             Refresh();return;
         }
         var work=jobs.Where(j=>j.State==Stage.Ready).ToList();
@@ -61,8 +60,7 @@ internal partial class Desktop {
         Refresh();
         var progress=Get<ProgressBar>("Progress");
         progress.Maximum=work.Count;progress.Value=0;
-        if(worker==null)worker=new Engine();
-        var engine=worker;
+        var engine=BeginConversion();
         int completed=0;
         try{
             foreach(var item in work){
@@ -82,6 +80,7 @@ internal partial class Desktop {
         } finally {
             if(!closed){
                 busy=false;
+                FinishConversion();
                 progress.IsIndeterminate=false;
                 foreach(var j in jobs)j.Lock(false);
                 Refresh();

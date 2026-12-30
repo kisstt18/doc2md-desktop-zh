@@ -9,8 +9,8 @@ using System.Windows.Markup;
 [assembly:AssemblyTitle("Doc2MD 文档转换")]
 [assembly:AssemblyDescription("适用于 Microsoft MarkItDown 的本地中文桌面界面")]
 [assembly:AssemblyProduct("Doc2MD 文档转换")]
-[assembly:AssemblyVersion("1.0.0.0")]
-[assembly:AssemblyFileVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyFileVersion("1.1.0.0")]
 
 internal partial class Desktop {
     public Window Window {get; private set;}
@@ -22,7 +22,9 @@ internal partial class Desktop {
             return XamlReader.Load(stream);
         }
     }
-    public Desktop() {
+    public Desktop() : this(Path.Combine(Environment.GetFolderPath(
+        Environment.SpecialFolder.LocalApplicationData),"Doc2MD","cpu-limit.txt"),TimeSpan.FromSeconds(60)) {}
+    internal Desktop(string settingsPath,TimeSpan idleDelay) {
         Window=(Window)Load("Main.xaml");
         var area=SystemParameters.WorkArea;
         Window.Height=Math.Max(Window.MinHeight, Math.Min(Window.Height,area.Height-20));
@@ -30,6 +32,7 @@ internal partial class Desktop {
         Get<ContentControl>("Logo").Content=Load("Mark.xaml");
         Get<ContentControl>("Artwork").Content=Load("Artwork.xaml");
         InitializeQueue();
+        InitializeResources(settingsPath,idleDelay);
         InitializeActions();
         InitializeViewer();
     }
