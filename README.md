@@ -1,0 +1,70 @@
+# Doc2MD Desktop 中文版
+
+把 PDF、Word、Excel 和 PowerPoint 文件拖进同一个窗口，批量生成 UTF-8 Markdown。转换完成后，可以直接查看源文、复制内容或在资源管理器中定位文件。
+
+这是一个独立开发的 Windows 中文桌面应用，使用 [Microsoft MarkItDown](https://github.com/microsoft/markitdown) 作为转换引擎。微软未参与本界面的开发或发布。
+
+![Doc2MD 文件拖放区、保存位置与开始转换按钮](docs/main.png)
+
+## 第一次运行
+
+在 Windows 10 或 11 的 x64 电脑上使用 .NET Framework 4.8 和 PowerShell。已在 PowerShell 7 的 STA 会话中测试。首次构建需要联网，无需预装 Python、Visual Studio 或配置 API 密钥。
+
+下载并解压 [源码 ZIP](https://github.com/kisstt18/doc2md-desktop-zh/archive/refs/heads/main.zip)，在能看到 `build.ps1` 的文件夹中打开 PowerShell，然后运行
+
+```powershell
+.\build.ps1
+.\app\Doc2MD.exe
+```
+
+也可以用 Git 获取源码。
+
+```powershell
+git clone https://github.com/kisstt18/doc2md-desktop-zh.git
+cd doc2md-desktop-zh
+.\build.ps1
+```
+
+首次构建会从 Python 官网和 PyPI 获取独立运行环境及所需依赖，核对 SHA-256 后保存在项目目录中。脚本使用 Windows 自带的 .NET Framework 编译器。构建完成后，双击 `app\Doc2MD.exe` 即可再次启动。请保留旁边的 `engine` 文件夹。
+
+## 转换一批文件
+
+1. 将文件拖入窗口，或按 **Ctrl + O** 多选。重复路径只加入一次。
+2. 默认随每份原文件保存。点 **更改位置** 可将结果集中到同一个文件夹。
+3. 点 **开始转换**。例如处理 `报告.pdf` 和 `报告.docx`，结果会依次保存为 `报告.md`、`报告 (1).md`。已有的文件不会被覆盖。
+4. 点 **预览** 查看 Markdown 源文。文件较长时，预览和复制限于前 12 万个字符，磁盘上的结果保持完整。
+
+单个文件出错不会中断整批任务。点 **原因** 查看提示，解决问题后可只重试失败项。清空列表仅移除记录，不会删除磁盘文件。
+
+## 格式和限制
+
+| 类型 | 可选文件 |
+| --- | --- |
+| 文档与幻灯片 | PDF、DOCX、PPTX、EPUB |
+| 表格 | XLSX、XLS、CSV |
+| 网页与文本 | HTML、HTM、TXT、JSON、XML |
+| 其他 | MSG、IPYNB |
+
+- 图片或纯扫描 PDF 需要先做 OCR。遇到未提取出文字的文档，程序会给出提示。复杂表格、数学公式和分栏顺序建议人工复核。
+- 请先将旧版 DOC 和 PPT 另存为 DOCX 和 PPTX。加密文件需要先由有权限的使用者解锁。
+- 界面调用本地文件转换接口，关闭第三方插件，未接入云端 OCR 或大模型。请处理来源可信的文档。选择网络盘或同步目录时，文件仍会按该位置的设置读写或同步。
+
+## 开发与测试
+
+```powershell
+.\build.ps1 -Test
+```
+
+测试在本机合成样例文档，检查中文路径、混合格式、重名保护、错误提示和失败后继续转换。窗口测试还会检查拖放、预览、取消、恢复、移除及重试。测试产物留在 `tests` 中，Git 会忽略它们。
+
+| 位置 | 用途 |
+| --- | --- |
+| [src](src) | C# 与 WPF 窗口、文件队列、预览和子进程通信 |
+| [engine/convert.py](engine/convert.py) | 逐行接收转换任务，处理文档并写入结果 |
+| [build.ps1](build.ps1) | 下载并校验运行环境、安装依赖和编译窗口 |
+| [requirements.txt](requirements.txt) | 适用于 CPython 3.13 和 Windows x64 的依赖及校验值 |
+| [tests](tests) | 样例生成器、转换测试和窗口测试 |
+
+## 许可
+
+本仓库的原创代码和界面采用 [MIT 许可证](LICENSE)。MarkItDown 的版权归 Microsoft Corporation 所有，原始版权与许可声明见 [MarkItDown MIT](licenses/markitdown-MIT.txt)。其他依赖各有许可，详见 [第三方说明](THIRD_PARTY_NOTICES.md)。

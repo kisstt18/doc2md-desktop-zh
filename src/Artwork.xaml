@@ -1,0 +1,26 @@
+<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Canvas Width="210" Height="119">
+  <Ellipse Canvas.Left="22" Canvas.Top="50" Width="166" Height="60" Fill="#D9EFE8"/>
+  <Ellipse Canvas.Left="39" Canvas.Top="100" Width="129" Height="11" Fill="#C3E1D8"/>
+  <Path Stroke="#0E765F" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 30 27 V37 M25 32 H35 M 182 49 V57 M178 53 H186"/>
+  <Path Fill="#E7A13B" Data="M 166 6 Q167 16 176 17 Q167 18 166 28 Q165 18 156 17 Q165 16 166 6Z"/>
+  <Ellipse Canvas.Left="18" Canvas.Top="76" Height="5" Width="5" Fill="#E9A33B"/>
+  <Canvas Canvas.Left="46" Canvas.Top="29" RenderTransformOrigin="0.5,0.5" Width="53" Height="68">
+   <Canvas.RenderTransform><RotateTransform Angle="-17"/></Canvas.RenderTransform>
+   <Rectangle Width="53" Height="68" RadiusX="6" RadiusY="6" Fill="#FFF3D9" Stroke="#A86C1E" StrokeThickness="1.5"/>
+   <Path Stroke="#CC8D36" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M10 17 H39 M10 25 H42 M10 33 H30"/>
+   <Rectangle Canvas.Top="41" Canvas.Left="9" Width="32" Height="17" RadiusX="3" RadiusY="3" Fill="#F7C475"/>
+  </Canvas>
+  <Canvas Canvas.Left="108" Canvas.Top="26" Width="55" Height="72" RenderTransformOrigin="0.5,0.5">
+   <Canvas.RenderTransform><RotateTransform Angle="16"/></Canvas.RenderTransform>
+   <Rectangle Width="55" Height="72" RadiusX="6" RadiusY="6" Fill="#B7E5D6" Stroke="#1E7766" StrokeThickness="1.5"/>
+   <Path Data="M10 17 H45 M10 26 H45 M10 35 H33 M10 44 H45 M10 53 H39" Stroke="#60AA99" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+  </Canvas>
+  <Path Fill="#ffffff" Stroke="#105446" StrokeLineJoin="Round" StrokeThickness="2" Data="M 78 10 H118 L140 32 V95 Q140 102 133 102 H78 Q70 102 70 94 V18 Q70 10 78 10Z"/>
+  <Path Fill="#DFEEE7" Stroke="#105446" StrokeLineJoin="Round" StrokeThickness="2" Data="M118 10 L140 32 H124 Q118 32 118 26Z"/>
+  <Path Data="M83 27 H103 M83 36 H109" Stroke="#95BDB2" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+  <Rectangle Width="62" Height="35" Canvas.Left="74" Canvas.Top="51" RadiusX="6" RadiusY="6" Fill="#096A55"/>
+  <Path Data="M82 78 V59 H87 L93 68 99 59 H104 V78 H99 V68 L93 76 87 68 V78 Z" Fill="White"/>
+  <Path Data="M114 59 H120 V69 H126 L117 79 108 69 H114Z" Fill="#FFCF81"/>
+ </Canvas>
+</Viewbox>
