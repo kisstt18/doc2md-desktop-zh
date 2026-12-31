@@ -19,20 +19,45 @@ def text(node):
     return "".join(t for t in node.itertext() if t.strip() or "\n" not in t).strip()
 
 
+ODF_TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
+
+
 def rows(node):
+    width = height = characters = 0
     for row in node.iter():
         if local(row.tag) not in {"Row", "tr", "table-row", "行"}:
             continue
         values = []
+        column = row_chars = 0
         for cell in row:
             if local(cell.tag) not in {"Cell", "tc", "table-cell", "covered-table-cell", "单元格"}:
                 continue
-            index = int(attribute(cell, "Index", len(values) + 1))
-            if index > 16384:
+            start = int(attribute(cell, "Index", column + 1)) - 1
+            count = int(cell.get(ODF_TABLE + "number-columns-repeated", "1"))
+            if start < column or count < 1:
                 raise ValueError("Invalid column number")
-            values.extend([""] * (index - 1 - len(values)))
-            values.append(text(cell) or attribute(cell, "value"))
-        yield values
+            column = start + count
+            value = text(cell) or attribute(cell, "value")
+            # Defer gaps until a nonempty cell follows. A blank tail can
+            # represent every unused column in the spreadsheet.
+            if not value:
+                continue
+            if column > 16384:
+                raise ValueError("Too many spreadsheet columns")
+            values.extend([""] * (start - len(values)))
+            values.extend([value] * count)
+            row_chars += len(value) * count
+        if not values:
+            continue
+        copies = int(row.get(ODF_TABLE + "number-rows-repeated", "1"))
+        width = max(width, len(values))
+        height += copies
+        characters += row_chars * copies
+        # Account for padding to the widest row before expanding repetitions.
+        if copies < 1 or height > 1048576 or width * height > 4000000 or characters > 32000000:
+            raise ValueError("Excessive XML table expansion")
+        for _ in range(copies):
+            yield values
 
 
 def blocks(node):
@@ -62,11 +87,25 @@ def document(root):
     return "\n\n".join(blocks(root))
 
 
+# Common root names such as "document" also occur in business data. Treat
+# only recognized office vocabularies as documents, preserving other XML.
+OFFICE_ROOTS = {
+    "{http://schemas.microsoft.com/office/word/2003/wordml}wordDocument",
+    "{urn:schemas-microsoft-com:office:spreadsheet}Workbook",
+    "{http://schemas.microsoft.com/office/2006/xmlPackage}package",
+    "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}document",
+    "{http://purl.oclc.org/ooxml/wordprocessingml/main}document",
+    "{http://schemas.openxmlformats.org/presentationml/2006/main}presentation",
+    "{http://purl.oclc.org/ooxml/presentationml/main}presentation",
+    "{urn:oasis:names:tc:opendocument:xmlns:office:1.0}document",
+    "{http://schemas.uof.org/cn/2009/uof}UOF",
+    "{http://schemas.uof.org/cn/2003/uof}UOF",
+}
+
+
 def flat(path):
     root = fromstring(path.read_bytes())
-    if local(root.tag) in {"wordDocument", "document", "Workbook", "package", "presentation", "UOF"}:
-        return document(root)
-    return None
+    return document(root) if root.tag in OFFICE_ROOTS else None
 
 
 def theme(root):

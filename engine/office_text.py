@@ -31,12 +31,14 @@ def html(data, charset=None):
 def web_archive(path, is_mail=False):
     with path.open("rb") as stream:
         message = BytesParser(policy=policy.default).parse(stream)
-    # Excel can put every sheet in a separate HTML part. Ignore embedded assets.
-    parts = [p for p in message.walk() if not p.is_attachment()
-             and p.get_content_type() == "text/html"]
-    if not parts and is_mail:
+    if is_mail:
+        # walk() descends into forwarded messages, including their attachments.
+        body = message.get_body(preferencelist=("html", "plain"))
+        parts = [body] if body is not None else []
+    else:
+        # An Excel web archive can put each sheet in a separate HTML part.
         parts = [p for p in message.walk() if not p.is_attachment()
-                 and p.get_content_type() == "text/plain"]
+                 and p.get_content_type() == "text/html"]
     sections = []
     for part in parts:
         render = html if part.get_content_type() == "text/html" else decode

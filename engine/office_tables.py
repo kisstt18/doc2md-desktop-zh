@@ -101,7 +101,7 @@ def export(path, ext):
         return table(dif(text))
     if ext == ".prn":
         return "\n".join("    " + line for line in text.splitlines())
-    if ext == ".txt" and "\t" not in text:
+    if ext == ".txt":
         return text
     delimiter = "," if ext == ".csv" else "\t"
     if re.match(r"(?i)^sep=.\r?\n", text):

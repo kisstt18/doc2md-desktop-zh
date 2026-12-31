@@ -54,6 +54,64 @@ class Conversion(unittest.TestCase):
                 self.assertIn(samples[name][1], markdown)
                 self.assertNotIn("\0", markdown)
 
+    def test_email_excludes_attached_messages(self):
+        mail = EmailMessage()
+        mail.set_content("主邮件正文")
+        forwarded = EmailMessage()
+        forwarded.set_content("<p>转发的内容</p>", subtype="html")
+        mail.add_attachment(forwarded, filename="转发.eml")
+        path = self.root / "会议.eml"
+        path.write_bytes(mail.as_bytes())
+        result, = submit({"source": str(path), "output": ""})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(Path(result["path"]).read_text(encoding="utf-8").strip(), "主邮件正文")
+
+    def test_plain_text_with_tabs_is_not_a_table(self):
+        text = '"原文第一行"\n\n\t保留缩进\n\t\t末行'
+        self.check_documents({"笔记.txt": (text.encode(), text)})
+
+    def test_generic_xml_keeps_non_office_fields(self):
+        xml = "<document><title>报表</title><p>摘要</p><amount>123.45</amount></document>"
+        namespaced = xml.replace("<document>", '<document xmlns="urn:example:reports">')
+        self.check_documents({
+            "账单.xml": (xml.encode(), xml),
+            "命名空间.xml": (namespaced.encode(), namespaced),
+        })
+
+    def test_repeated_open_document_cells_preserve_columns(self):
+        sheet = """<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+            xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+            xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+            <office:body><office:spreadsheet><table:table table:name="报表">
+            <table:table-row><table:table-cell><text:p>账号</text:p></table:table-cell>
+            <table:table-cell><text:p>税额</text:p></table:table-cell>
+            <table:table-cell><text:p>工资</text:p></table:table-cell></table:table-row>
+            <table:table-row table:number-rows-repeated="2">
+            <table:table-cell table:number-columns-repeated="2"/>
+            <table:table-cell><text:p>4000</text:p></table:table-cell>
+            <table:table-cell table:number-columns-repeated="16381"/></table:table-row>
+            <table:table-row><table:table-cell table:number-columns-repeated="3">
+            <text:p>合计</text:p></table:table-cell></table:table-row>
+            </table:table></office:spreadsheet></office:body></office:document>"""
+        item = self.root / "工资表.fods"
+        item.write_text(sheet, encoding="utf-8")
+        result, = submit({"source": str(item), "output": ""})
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(Path(result["path"]).read_text(encoding="utf-8").splitlines(), [
+            "| 账号 | 税额 | 工资 |", "| --- | --- | --- |",
+            "|  |  | 4000 |", "|  |  | 4000 |", "| 合计 | 合计 | 合计 |",
+        ])
+
+    def test_excessive_repetition_does_not_shift_or_truncate_cells(self):
+        sheet = """<table:table xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0">
+            <table:table-row><table:table-cell table:number-columns-repeated="16384"/>
+            <table:table-cell>123</table:table-cell></table:table-row></table:table>"""
+        path = self.root / "超宽.fods"
+        path.write_text(sheet, encoding="utf-8")
+        result, = submit({"source": str(path), "output": ""})
+        self.assertFalse(result["ok"])
+        self.assertFalse(path.with_suffix(".md").exists())
+
     def test_rtf_html_and_web_archives(self):
         rtf = br"{\rtf1\ansi\ansicpg936 \'d6\'d0\'ce\'c4\par test}"
         html = "<html><body><h1>旧版网页</h1></body></html>".encode("gbk")
