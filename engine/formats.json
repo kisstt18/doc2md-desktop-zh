@@ -1,0 +1,30 @@
+{
+  "word": {
+    "office": ["doc", "docx", "docm", "dot", "dotx", "dotm", "wps", "wpt", "wpsx", "rtf"],
+    "xml": ["odt", "ott", "fodt", "uot", "uof"]
+  },
+  "sheet": {
+    "office": ["xls", "xlsx", "xlsm", "xlt", "xltx", "xltm", "xla", "xlam", "xlw", "xlm", "et", "ett", "etx"],
+    "table": ["xlsb", "ods", "ots", "csv", "tsv", "prn", "dif", "slk", "sylk", "dbf"],
+    "xml": ["fods", "uos"]
+  },
+  "slides": {
+    "office": ["ppt", "pptx", "pptm", "pot", "potx", "potm", "pps", "ppsx", "ppsm", "ppa", "ppam", "dps", "dpt", "dpsx", "wpp"],
+    "xml": ["odp", "otp", "fodp", "uop", "thmx"]
+  },
+  "fixed": {
+    "markitdown": ["pdf"],
+    "xml": ["xps", "oxps", "ofd"]
+  },
+  "other": {
+    "markitdown": ["html", "htm", "json", "epub", "msg", "ipynb"],
+    "table": ["txt"],
+    "xml": ["xml"],
+    "mime": ["mht", "mhtml", "eml"],
+    "outlook": ["oft"]
+  },
+  "media": {
+    "image": ["png", "jpg", "jpeg", "gif", "tif", "tiff", "bmp", "dib", "emf", "wmf", "svg", "webp"],
+    "video": ["mp4", "wmv", "mov", "m4v", "avi"]
+  }
+}

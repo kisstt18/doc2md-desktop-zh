@@ -101,7 +101,7 @@
       <StackPanel HorizontalAlignment="Center">
        <ContentControl Name="Artwork" Height="111" Width="200" HorizontalAlignment="Center"/>
        <TextBlock Text="把文件拖到这里" FontWeight="DemiBold" FontSize="24" Margin="0,11,0,0" HorizontalAlignment="Center"/>
-       <TextBlock Text="支持 PDF、Word、Excel、PPT、网页等，可一次添加多个文件" FontSize="14" Foreground="#506E65" HorizontalAlignment="Center" Margin="0,8,0,21"/>
+       <TextBlock Text="支持 WPS、Office（含 DOC、XLS、PPT）、PDF 等，可批量添加" FontSize="14" Foreground="#506E65" HorizontalAlignment="Center" Margin="0,8,0,21"/>
        <Button Style="{StaticResource Action}" Name="Choose" Width="150" HorizontalAlignment="Center" ToolTip="选择一个或多个文件  Ctrl+O" AutomationProperties.Name="选择文件">
         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Glyph}" Text="&#xE710;" Margin="0,0,10,0"/><TextBlock Text="选择文件"/></StackPanel>
        </Button>
