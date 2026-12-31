@@ -9,8 +9,8 @@ using System.Windows.Markup;
 [assembly:AssemblyTitle("Doc2MD 文档转换")]
 [assembly:AssemblyDescription("适用于 Microsoft MarkItDown 的本地中文桌面界面")]
 [assembly:AssemblyProduct("Doc2MD 文档转换")]
-[assembly:AssemblyVersion("1.1.0.0")]
-[assembly:AssemblyFileVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyFileVersion("1.2.0.0")]
 
 internal partial class Desktop {
     public Window Window {get; private set;}

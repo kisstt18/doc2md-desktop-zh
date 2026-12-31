@@ -63,31 +63,39 @@ internal partial class Desktop {
         if(busy||ModalOpen)return;
         var dialog=new Microsoft.Win32.OpenFileDialog{
             Multiselect=true,CheckFileExists=true,Title="选择要转为 Markdown 的文件",
-            Filter="支持的文档|"+Job.Pattern+"|PDF 文档|*.pdf|Word、Excel 和 PowerPoint|*.docx;*.xlsx;*.xls;*.pptx|所有文件|*.*"
+            Filter=Job.FileFilter
         };
         if(dialog.ShowDialog(Window)==true)AddPaths(dialog.FileNames);
     }
     public void AddPaths(IEnumerable<string> paths){
         if(busy||paths==null)return;
         var set=new HashSet<string>(jobs.Select(x=>x.Source),StringComparer.OrdinalIgnoreCase);
-        int skipped=0,duplicate=0;
+        int unreadable=0,unsupported=0,duplicate=0;
+        var extensions=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         Job first=null;
         foreach(var path in paths) {
             try {
-                if(!File.Exists(path)||!Job.Accept(path)){skipped++;continue;}
+                if(!File.Exists(path)){unreadable++;continue;}
+                if(!Job.Accept(path)){
+                    unsupported++;
+                    var extension=Path.GetExtension(path);
+                    extensions.Add(String.IsNullOrEmpty(extension)?"无后缀":extension);
+                    continue;
+                }
                 var file=new FileInfo(path);
                 if(!set.Add(file.FullName)){duplicate++;continue;}
                 var item=new Job(file);
                 jobs.Add(item);
                 if(first==null)first=item;
-            } catch (Exception) {skipped++;}
+            } catch (Exception) {unreadable++;}
         }
         Refresh();
         if(first!=null)files.ScrollIntoView(first);
-        if(skipped>0 || duplicate>0){
+        if(unsupported>0 || unreadable>0 || duplicate>0){
             var notes=new List<string>();
             if(duplicate>0)notes.Add(duplicate+" 个重复文件");
-            if(skipped>0)notes.Add(skipped+" 个不支持或无法读取的项目");
+            if(unsupported>0)notes.Add(unsupported+" 个不支持的文件（"+String.Join("、",extensions)+"）");
+            if(unreadable>0)notes.Add(unreadable+" 个不存在或无法读取的项目");
             Note("已跳过 "+String.Join("、",notes),"\uE946");
         }
     }

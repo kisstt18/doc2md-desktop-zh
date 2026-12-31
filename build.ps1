@@ -54,17 +54,18 @@ try {
     } finally {
         Set-Content -LiteralPath $pth -Encoding ASCII -Value ($files + @('import site'))
     }
-    Copy-Item -LiteralPath '.\engine\convert.py' -Destination $engine -Force
+    Copy-Item -Path '.\engine\*.py','.\engine\formats.json' -Destination $engine -Force
     Copy-Item -LiteralPath '.\LICENSE' -Destination '.\app\LICENSE' -Force
-    Copy-Item -LiteralPath '.\licenses\markitdown-MIT.txt' -Destination $engine -Force
-    & $python -I -B -c "from markitdown import MarkItDown; from importlib.metadata import version; print('MarkItDown', version('markitdown'))"
-    if ($LASTEXITCODE) { throw 'MarkItDown import failed.' }
+    Copy-Item -Path '.\licenses\*.txt' -Destination $engine -Force
+    & $python -I -B -c "from markitdown import MarkItDown; from importlib.metadata import version; import convert, undoc, dbfread, python_calamine, striprtf.striprtf; print('MarkItDown', version('markitdown'), 'undoc', undoc.version(), len(convert.FORMATS), 'extensions')"
+    if ($LASTEXITCODE) { throw 'Conversion engine import failed.' }
 
     & .\icon.ps1
     $refs = @('WindowsBase','PresentationCore','PresentationFramework') | ForEach-Object { "/r:$framework\WPF\$_.dll" }
     $opts = @('/nologo','/codepage:65001','/optimize+','/platform:x64','/r:System.Xaml.dll','/r:System.Web.Extensions.dll')
     $src = @(Get-ChildItem -Path '.\src\*.cs' | Select-Object -ExpandProperty FullName)
     $res = @(Get-ChildItem -Path '.\src\*.xaml' | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" })
+    $res += '/resource:engine\formats.json,formats.json'
     & $compiler @opts @refs @res /target:winexe /out:app\Doc2MD.exe /main:Desktop /win32icon:src\Mark.ico /win32manifest:src\app.manifest @src
     if ($LASTEXITCODE) { throw 'Desktop build failed.' }
     Write-Host "Built $PSScriptRoot\app\Doc2MD.exe"

@@ -92,9 +92,17 @@ class DesktopTests
                     ChooseLimit(0);
                     ChooseLimit(20);
                     string samples=Path.Combine(root,"测试文档");
-                    Drop(new[]{"会议纪要.docx","调研报告.pdf","季度总结.pptx","项目进度.xlsx","调研报告.pdf","旧版.doc"}.Select(n=>Path.Combine(samples,n)).ToArray());
+                    var filter=Job.FileFilter.Split('|')[1].Split(';');
+                    var required="doc dot wps wpt et ett dps dpt xls ppt pps docm xlsb xlsm pptm ppsx potx rtf odt ods odp".Split(' ');
+                    Check(required.All(x=>filter.Contains("*."+x) && Job.Accept("测试."+x.ToUpperInvariant())),
+                        "picker and uppercase file drop accept Office and WPS documents");
+                    Drop(new[]{Path.Combine(samples,"旧版.doc")});
+                    Check(UI<ListBox>("Files").Items.Count==1 && UI<Button>("Run").IsEnabled &&
+                        !UI<TextBlock>("Status").Text.Contains("跳过"),"dropping a .doc alone queues it without a skip");
+                    Drop(new[]{"会议纪要.docx","调研报告.pdf","季度总结.pptx","项目进度.xlsx","调研报告.pdf","不支持.bin"}.Select(n=>Path.Combine(samples,n)).ToArray());
                     await Task.Delay(100);
-                    Check(UI<ListBox>("Files").Items.Count==4 && UI<Button>("Run").IsEnabled, "file drop, deduplication and format filtering");
+                    Check(UI<ListBox>("Files").Items.Count==5 && UI<TextBlock>("Status").Text.Contains("1 个重复文件") &&
+                        UI<TextBlock>("Status").Text.Contains("1 个不支持的文件（.bin）"), "drop reports duplicates and skipped extensions");
                     Snap("queue");
                     string target=Path.Combine(root,"结果 - "+Guid.NewGuid().ToString("N").Substring(0,5));
                     Directory.CreateDirectory(target);
@@ -106,34 +114,37 @@ class DesktopTests
                     for(int i=0;i<600 && !UI<Button>("Clear").IsEnabled;i++) await Task.Delay(100);
                     await Task.Delay(180);
                     Snap("done");
-                    Check(Directory.GetFiles(target,"*.md").Length==4 && UI<TextBlock>("RunText").Text=="打开文件夹","real GUI batch to selected folder");
+                    Check(Directory.GetFiles(target,"*.md").Length==5 && UI<TextBlock>("RunText").Text=="打开文件夹","real GUI batch to selected folder");
+                    Check(File.ReadAllText(Path.Combine(target,"旧版.md")).Contains("旧版中文会议记录"),"binary Word text preserved");
                     Check(File.ReadAllText(Path.Combine(target,"调研报告.md")).Contains("调研报告"),"PDF Chinese text preserved");
                     Check(File.ReadAllText(Path.Combine(target,"项目进度.md")).Contains("| 设计 | 78 |"),"Excel table preserved");
                     Check(File.ReadAllText(Path.Combine(target,"季度总结.md")).Contains("第一季度的项目进度"),"PowerPoint Chinese text preserved");
                     Check(File.ReadAllText(Path.Combine(target,"会议纪要.md")).Contains("# 会议纪要"),"Word heading preserved");
                     RowClick(0,"inspect");
                     await Task.Delay(120);
-                    Check(UI<Grid>("Modal").IsVisible && UI<TextBox>("Body").Text.Contains("# 会议纪要"),"preview local markdown");
+                    Check(UI<Grid>("Modal").IsVisible && UI<TextBox>("Body").Text.Contains("旧版中文会议记录"),"preview .doc markdown");
                     Snap("preview");
                     Check(UI<TextBlock>("EngineStatus").Text=="引擎待机","engine available immediately after a batch");
                     for(int i=0;i<60 && UI<TextBlock>("EngineStatus").Text!="内存已释放";i++)await Task.Delay(100);
                     Check(UI<TextBlock>("EngineStatus").Text=="内存已释放","idle engine released during preview");
-                    Check(UI<TextBox>("Body").Text.Contains("# 会议纪要") && UI<ListBox>("Files").Items.Count==4,
+                    Check(UI<TextBox>("Body").Text.Contains("旧版中文会议记录") && UI<ListBox>("Files").Items.Count==5,
                         "preview and queue survive engine release");
                     Click("Dismiss");
                     Click("Help");
                     await Task.Delay(100);
-                    Check(UI<Grid>("Modal").IsVisible && UI<TextBox>("Body").Text.Contains("OCR"), "help explains OCR");
+                    string help=UI<TextBox>("Body").Text;
+                    Check(UI<Grid>("Modal").IsVisible && help.Contains("OCR") && help.Contains("DOC、") &&
+                        help.Contains("WPS、") && help.Contains("DPS、"), "help lists legacy and WPS formats and explains OCR");
                     Snap("help");
                     Click("Copy");
                     Check(!UI<Grid>("Modal").IsVisible,"dismiss help");
                     RowClick(0,"remove");
-                    Check(UI<ListBox>("Files").Items.Count==3,"remove one item");
+                    Check(UI<ListBox>("Files").Items.Count==4,"remove one item");
                     Click("Reset");
                     Check(UI<TextBlock>("Folder").Text=="原文件所在文件夹", "restore default folder");
                     Click("Clear");
                     Check(UI<FrameworkElement>("Empty").IsVisible, "clear returns to drop mode");
-                    Check(Directory.GetFiles(target,"*.md").Length==4, "clear preserves results");
+                    Check(Directory.GetFiles(target,"*.md").Length==5, "clear preserves results");
                     studio.SetFolder(target);
                     Drop(new[]{"空白页.pdf","网页 & 清单.html"}.Select(n=>Path.Combine(samples,n)).ToArray());
                     Click("Run");

@@ -9,6 +9,19 @@ import sys
 from tempfile import NamedTemporaryFile
 from zipfile import is_zipfile
 
+import office_text
+import office_tables
+import office_xml
+
+
+def load_formats():
+    groups = json.loads(Path(__file__).with_name("formats.json").read_text(encoding="utf-8"))
+    return {"." + ext: reader for group in groups.values()
+            for reader, extensions in group.items() for ext in extensions}
+
+
+FORMATS = load_formats()
+
 
 class DocumentError(Exception):
     pass
@@ -44,28 +57,94 @@ def save(folder, stem, markdown):
             Path(f.name).unlink(missing_ok=True)
 
 
-def convert(engine, source, output):
-    path = Path(source)
-    ext = path.suffix.lower()
-    if ext not in (".pdf .docx .pptx .xls .xlsx .html .htm .csv .txt .json "
-                    ".xml .epub .msg .ipynb").split():
-        raise DocumentError("暂不支持该格式。旧版 Word 或 PPT 请先另存为 .docx 或 .pptx。")
-    if not path.is_file():
-        raise DocumentError("找不到原文件，请检查文件位置。")
-    if output and not Path(output).is_dir():
-        raise DocumentError("保存文件夹不存在，请重新选择。")
+def office_markdown(path, ext):
+    if ext in {".docx", ".xlsx", ".pptx"}:
+        from markitdown import StreamInfo
+        from markitdown._archive import open_archive
+        from markitdown.converters import DocxConverter, XlsxConverter, PptxConverter
+        converters = {".docx": DocxConverter, ".xlsx": XlsxConverter, ".pptx": PptxConverter}
+        # Use only the matching converter. Generic ZIP fallback can mistakenly
+        # return the contents of an arbitrary archive renamed to .docx.
+        with path.open("rb") as stream:
+            with open_archive(stream) as archive:
+                strict = b"purl.oclc.org/ooxml/" in archive.read_bytes("_rels/.rels")
+            if not strict:
+                stream.seek(0)
+                return converters[ext]().convert(stream, StreamInfo(extension=ext)).markdown
+
+    # Older applications also write RTF and HTML under .doc or .xls names.
+    with path.open("rb") as stream:
+        header = stream.read(4096).lstrip()
+    if header.startswith(br"{\rtf") or ext == ".rtf":
+        return office_text.rich_text(path)
+    if header.startswith((b"<", b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff")):
+        if re.search(br"<(?:!doctype\s+html|html|body|head)\b", header, re.I) or header.lower().startswith(b"<table"):
+            return office_text.html(path.read_bytes())
+        content = office_xml.flat(path)
+        if content is not None:
+            return content
+
+    # Detect the actual Word/Excel/PowerPoint streams, including WPS containers.
+    # Never open the file in an Office process or run macros.
+    from undoc import ErrorKind, UndocError, parse_file
+    try:
+        with parse_file(path) as doc:
+            if not doc.plain_text().strip():
+                return ""
+            return doc.to_markdown(include_images=False)
+    except UndocError as exc:
+        if exc.kind == ErrorKind.ENCRYPTED:
+            raise DocumentError("这份文档有密码保护，请先解锁并另存后重试。") from exc
+        raise DocumentError("无法读取办公文档，请检查文件格式、文件是否损坏或有密码保护。") from exc
+
+
+def extract(engine, path, ext, folder):
+    reader = FORMATS[ext]
     if ext in {".docx", ".pptx", ".xlsx", ".epub"} and not is_zipfile(path):
         raise DocumentError("无法读取文档，请检查文件格式或先解除密码保护。")
     if ext == ".pdf":
         with path.open("rb") as src:
             if b"%PDF-" not in src.read(1024):
                 raise DocumentError("这份文件缺少 PDF 标识，请检查格式。")
-    markdown = engine.convert_local(str(path)).markdown
+    if reader == "office":
+        return office_markdown(path, ext)
+    if reader == "table":
+        return office_tables.export(path, ext)
+    if reader == "xml":
+        if ext != ".xml":
+            return office_xml.read(path, ext)
+        content = office_xml.flat(path)
+        return content if content is not None else engine.convert_local(str(path)).markdown
+    if reader == "mime":
+        return office_text.web_archive(path, is_mail=ext == ".eml")
+    if reader == "outlook":
+        from markitdown import StreamInfo
+        from markitdown.converters import OutlookMsgConverter
+        with path.open("rb") as stream:
+            return OutlookMsgConverter().convert(stream, StreamInfo(extension=".msg")).markdown
+    if reader in {"image", "video"}:
+        return office_text.media(path, folder, reader == "image")
+    if reader == "markitdown":
+        return engine.convert_local(str(path)).markdown
+    raise DocumentError("格式配置错误，请重新构建程序。")
+
+
+def convert(engine, source, output):
+    path = Path(source)
+    ext = path.suffix.lower()
+    if ext not in FORMATS:
+        raise DocumentError("暂不支持该格式，请查看帮助中的格式列表。")
+    if not path.is_file():
+        raise DocumentError("找不到原文件，请检查文件位置。")
+    folder = Path(output) if output else path.parent
+    if not folder.is_dir():
+        raise DocumentError("保存文件夹不存在，请重新选择。")
+    markdown = extract(engine, path, ext, folder)
     if ext == ".pdf" and markdown.lstrip().startswith("%PDF-"):
         raise DocumentError("PDF 解析失败，请检查文件是否损坏或加密。")
     if not re.sub(r"<!--.*?-->", "", markdown, flags=re.S).strip():
         raise DocumentError("未提取到文字。扫描件或纯图片请先用 OCR 识别文字。")
-    return save(Path(output) if output else path.parent, path.stem, markdown)
+    return save(folder, path.stem, markdown)
 
 
 def main():

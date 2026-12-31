@@ -7,12 +7,15 @@ using System.Windows.Controls;
 using System.Windows.Media;
 
 internal partial class Desktop {
-    const string Guide =
+    static readonly string Guide =
         "添加文件\r\n把一个或多个文件拖到窗口，或按 Ctrl+O 选择。列表里的 × 和“清空列表”只移除记录。\r\n\r\n"+
         "保存与预览\r\n默认在原文件旁生成同名 .md 文件。可点“更改位置”统一保存。遇到同名文件时会依次添加 (1)、(2) 等序号。按 Ctrl+Enter 开始转换，完成后点“预览”查看 Markdown 源文、复制或定位文件。\r\n\r\n"+
         "性能与内存\r\n在转换前点击“CPU 上限”调整当前窗口的引擎用量。默认 20%，程序会记住选择。整批结束后空闲 60 秒，引擎自动退出，文件列表和预览保留。再次转换时引擎会自动启动。\r\n\r\n"+
-        "支持的文件\r\nPDF、DOCX、PPTX、XLSX、XLS、HTML、HTM、CSV、TXT、JSON、XML、EPUB、MSG、IPYNB。旧版 .doc 和 .ppt 请先另存为新格式。\r\n\r\n"+
-        "识别范围\r\n本机提取文字与表格，不上传文档。图片和扫描件请先用 OCR 识别。公式、复杂表格和分栏的顺序可能需要手动校对。";
+        "支持的文件\r\n文字　"+Job.FormatList("word")+"\r\n表格　"+Job.FormatList("sheet")+
+        "\r\n演示　"+Job.FormatList("slides")+"\r\n版式　"+Job.FormatList("fixed")+
+        "\r\n其他　"+Job.FormatList("other")+"\r\n\r\n"+
+        "图片和视频\r\n"+Job.FormatList("media")+"。生成的 Markdown 引用原文件，请保留原文件的位置。提取图片或扫描件中的文字需先做 OCR。\r\n\r\n"+
+        "识别范围\r\n在本机提取文字与表格，不上传文档，不运行宏。加密文件请先解锁。公式、复杂表格和分栏顺序可能需要手动校对。";
     string currentFile;
     string copyText;
     void InitializeViewer(){
@@ -50,7 +53,7 @@ internal partial class Desktop {
         if(jobs.Count>0)files.Focus();else Window.Focus();
     }
     void ShowHelp(){
-        Pane("使用说明",Guide,"社区版 Doc2MD   ·   转换引擎 Microsoft MarkItDown 0.1.10",null,false);
+        Pane("使用说明",Guide,"Doc2MD 1.2   ·   Microsoft MarkItDown 及本地办公文档解析组件",null,false);
     }
     void ShowItem(Job item){
         if(item==null)return;
